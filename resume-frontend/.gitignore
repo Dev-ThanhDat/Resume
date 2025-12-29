@@ -1,0 +1,35 @@
+# Node modules
+/node_modules
+
+# Build output
+/.next
+/out
+/build
+
+# Env files
+.env
+.env.*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS/system
+.DS_Store
+*.pem
+
+# Next.js
+.next/
+.vercel
+next-env.d.ts
+
+# Testing
+/coverage
+
+# Others
+.pnp*
+*.tsbuildinfo
+
+# Local development config
+*.local

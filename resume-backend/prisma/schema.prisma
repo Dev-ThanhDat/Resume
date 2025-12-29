@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
+  password      String
+  username      String
+  phone         String?
+  avatar_url    String?
+  role          UserRole  @default(user)
+  point_balance Int       @default(0)
+  is_blocked    Boolean   @default(false)
+  is_deleted    Boolean   @default(false)
+  deleted_at    DateTime?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+
+  favorite_templates FavoriteTemplate[]
+  payments           Payment[]
+  point_transactions PointTransaction[]
+  feedbacks          Feedback[]
+  resumes            Resume[]
+  templates          Template[]
+
+  @@map("users")
+}
+
+model Category {
+  id              Int      @id @default(autoincrement())
+  name            String   @unique
+  slug            String   @unique
+  position        Int      @default(0)
+  is_blocked      Boolean  @default(false)
+  total_templates Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  templates Template[]
+
+  @@map("categories")
+}
+
+model Level {
+  id              Int      @id @default(autoincrement())
+  name            String   @unique
+  slug            String   @unique
+  position        Int      @default(0)
+  is_blocked      Boolean  @default(false)
+  total_templates Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  templates Template[]
+
+  @@map("levels")
+}
+
+model Payment {
+  id          Int           @id @default(autoincrement())
+  user_id     Int
+  template_id Int
+  price_paid  Int
+  method      PaymentMethod @default(point)
+  status      PaymentStatus @default(pending)
+  approved_at DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [template_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([template_id])
+  @@map("payments")
+}
+
+model PointTransaction {
+  id            Int                  @id @default(autoincrement())
+  user_id       Int
+  user          User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  type          PointTransactionType
+  amount        Int
+  balance_after Int
+  note          String?              @db.Text
+  created_at    DateTime             @default(now())
+  updated_at    DateTime             @updatedAt
+
+  @@index([user_id])
+  @@map("point_transactions")
+}
+
+model Feedback {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  template_id Int
+  rating      Int      @default(0)
+  comment     String   @db.Text
+  is_blocked  Boolean  @default(false)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [template_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, template_id])
+  @@index([user_id])
+  @@index([template_id])
+  @@map("feedbacks")
+}
+
+model Template {
+  id             Int       @id @default(autoincrement())
+  title          String    @unique
+  slug           String    @unique
+  preview_url    String
+  point_price    Int
+  view_count     Int       @default(0)
+  direct_price   Int
+  is_free        Boolean   @default(false)
+  sold           Int       @default(0)
+  total_likes    Int       @default(0)
+  average_rating Float     @default(0)
+  template_code  String    @unique
+  used_by_count  Int       @default(0)
+  is_blocked     Boolean   @default(true)
+  is_deleted     Boolean   @default(false)
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+  deleted_at     DateTime?
+
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id])
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  levelId    Int
+  level      Level    @relation(fields: [levelId], references: [id])
+
+  favorite_templates FavoriteTemplate[]
+  payments           Payment[]
+  feedbacks          Feedback[]
+  resumes            Resume[]
+
+  @@map("templates")
+}
+
+model FavoriteTemplate {
+  id          Int @id @default(autoincrement())
+  user_id     Int
+  template_id Int
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [template_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, template_id])
+  @@map("favorite_templates")
+}
+
+model Resume {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  slug        String   @unique
+  title       String
+  template_id Int
+  color_hex   String?
+  avatar_url  String?
+  language    String   @default("vi")
+  font        String?
+  email       String?
+  phone       String?
+  dob         String?
+  username    String?
+  job_title   String?
+  address     String?
+  website     String?
+  summary     String?  @db.Text
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [template_id], references: [id], onDelete: Cascade)
+
+  educations     Education[]
+  skills         Skill[]
+  experiences    Experience[]
+  projects       Project[]
+  certificates   Certificate[]
+  hobbies        Hobby[]
+  activities     Activity[]
+  awards         Award[]
+  section_orders ResumeSectionOrder[]
+
+  @@map("resumes")
+}
+
+model ResumeSectionOrder {
+  id        Int     @id @default(autoincrement())
+  resume_id Int
+  section   String
+  position  Int?
+  column    String?
+  resume    Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@unique([resume_id, section])
+  @@map("resume_section_orders")
+}
+
+model Education {
+  id          Int     @id @default(autoincrement())
+  resume_id   Int
+  language    String?
+  school      String?
+  subjects    String?
+  start_date  String?
+  end_date    String?
+  description String? @db.Text
+  resume      Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("educations")
+}
+
+model Skill {
+  id          Int     @id @default(autoincrement())
+  resume_id   Int
+  name        String?
+  description String? @db.Text
+  rating      Int?
+  resume      Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("skills")
+}
+
+model Experience {
+  id          Int     @id @default(autoincrement())
+  resume_id   Int
+  company     String?
+  position    String?
+  description String? @db.Text
+  start_date  String?
+  end_date    String?
+  resume      Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("experiences")
+}
+
+model Project {
+  id          Int     @id @default(autoincrement())
+  resume_id   Int
+  name        String?
+  position    String?
+  description String? @db.Text
+  start_date  String?
+  end_date    String?
+  resume      Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("projects")
+}
+
+model Certificate {
+  id        Int     @id @default(autoincrement())
+  resume_id Int
+  name      String?
+  time      String?
+  place     String?
+  resume    Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("certificates")
+}
+
+model Hobby {
+  id          Int     @id @default(autoincrement())
+  resume_id   Int
+  description String? @db.Text
+  resume      Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("hobbies")
+}
+
+model Activity {
+  id          Int     @id @default(autoincrement())
+  resume_id   Int
+  name        String?
+  position    String?
+  description String? @db.Text
+  start_date  String?
+  end_date    String?
+  resume      Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("activities")
+}
+
+model Award {
+  id        Int     @id @default(autoincrement())
+  resume_id Int
+  name      String?
+  time      String?
+  resume    Resume  @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@map("awards")
+}
+
+enum UserRole {
+  user
+  admin
+  collaborator
+}
+
+enum PointTransactionType {
+  topup_bonus
+  admin_give
+  admin_adjust
+}
+
+enum PaymentStatus {
+  pending
+  success
+  rejected
+}
+
+enum PaymentMethod {
+  bank_transfer
+  point
+}
